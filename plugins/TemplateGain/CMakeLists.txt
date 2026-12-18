@@ -1,0 +1,1 @@
+add_audio_plugin(TemplateGain)
