@@ -13,7 +13,7 @@
 sudo pacman -S --needed git base-devel cmake ninja pkgconf libx11 libglvnd libxcursor libxext libxrandr alsa-lib
 ```
 
-Локальная копия (из родительского каталога, замените путь на путь к шаблону):
+Для каждого проекта создавайте отдельный клон. Пример из родительского каталога шаблона `VST`:
 
 ```bash
 git clone ./VST MyPlugins
@@ -87,10 +87,15 @@ CMake подключает каждый `plugins/*/CMakeLists.txt` автома�
 нужен доступ к аудиоустройству через JACK или один из доступных DPF бэкендов.
 Перед выпуском проверьте звук, GUI, сохранение проекта и автоматизацию в DAW.
 
-## Windows x86_64 — заготовка
+## Кросс-компиляция для Windows x86_64
 
 Профиль `windows-release` использует `cmake/toolchains/mingw64.cmake` и отдельный
-каталог `build/windows-release`. После установки `mingw-w64-gcc` на Manjaro
-команда для проверки — `./scripts/build.sh windows-release TemplateGain-vst3`.
-Профиль экспериментальный: кросс-компиляция и тестирование в Windows ещё не проверены.
-Linux-сборка не зависит от MinGW и Wine.
+каталог `build/windows-release`. На Manjaro установите `mingw-w64-gcc` и запустите:
+
+```bash
+./scripts/build.sh windows-release TemplateGain-vst3
+```
+
+Перенесите весь каталог `build/windows-release/bin/TemplateGain.vst3/` в
+`C:\Program Files\Common Files\VST3\`. Сборка TemplateGain проверена с MinGW-w64 GCC 16.2.
+Загрузку и работу плагина в Windows DAW нужно проверить отдельно.
