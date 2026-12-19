@@ -37,6 +37,8 @@ function(add_audio_plugin name)
   install(DIRECTORY "${PROJECT_BINARY_DIR}/bin/${name}.vst3" DESTINATION . COMPONENT ${name})
 endfunction()
 
+include(cmake/Oversampling2x.cmake)
+
 file(GLOB plugin_configs CONFIGURE_DEPENDS "plugins/*/CMakeLists.txt")
 foreach(config IN LISTS plugin_configs)
   get_filename_component(plugin_dir "${config}" DIRECTORY)

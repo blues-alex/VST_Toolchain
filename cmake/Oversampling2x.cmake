@@ -1,0 +1,27 @@
+# DPF's dynamic latency API inserts a hidden VST3 parameter before the
+# published automation IDs. For fixed PDC use the VST3 latency getter only.
+# Generate a per-target adapter from the pinned sources without editing DPF.
+function(enable_oversampling_2x name)
+  set(dpf "${DPF_ROOT_DIR}/distrho")
+  set(main "${dpf}/DistrhoPluginMain.cpp")
+  set(adapter "${dpf}/src/DistrhoPluginVST3.cpp")
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${main}" "${adapter}")
+  file(READ "${main}" entry)
+  file(READ "${adapter}" vst3)
+  string(REPLACE "return processor->vst3->getLatencySamples();"
+                 "return ::dsp::oversamplingLatency;" fixed "${vst3}")
+  string(REPLACE "\"src/DistrhoPluginVST3.cpp\"" "\"FixedLatencyVST3.inc\"" wrapped "${entry}")
+  get_target_property(sources ${name}-vst3 SOURCES)
+  if(fixed STREQUAL vst3 OR wrapped STREQUAL entry OR NOT main IN_LIST sources)
+    message(FATAL_ERROR "DPF VST3 adapter changed; review fixed latency and parameter IDs")
+  endif()
+  set(generated "${CMAKE_CURRENT_BINARY_DIR}/FixedLatencyMain.cpp")
+  file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/FixedLatencyVST3.inc" CONTENT "@fixed@" @ONLY)
+  file(CONFIGURE OUTPUT "${generated}" CONTENT "#include \"dsp/Oversampling2x.hpp\"\n@wrapped@" @ONLY)
+  list(REMOVE_ITEM sources "${main}")
+  set_property(TARGET ${name}-vst3 PROPERTY SOURCES "${sources};${generated}")
+  target_include_directories(${name}-vst3 PRIVATE "${dpf}" "${dpf}/src" "${PROJECT_SOURCE_DIR}/shared")
+  if(TARGET vst3-smoke)
+    add_test(NAME ${name}.pdc COMMAND vst3-smoke $<TARGET_FILE:${name}-vst3> --check-2x)
+  endif()
+endfunction()

@@ -1,5 +1,5 @@
 add_executable(vst3-smoke Vst3Smoke.cpp)
-target_include_directories(vst3-smoke PRIVATE "${DPF_ROOT_DIR}/distrho/src")
+target_include_directories(vst3-smoke PRIVATE "${DPF_ROOT_DIR}/distrho/src" "${PROJECT_SOURCE_DIR}/shared")
 target_link_libraries(vst3-smoke PRIVATE ${CMAKE_DL_LIBS})
 
 add_executable(test-gain StereoGain.cpp)
