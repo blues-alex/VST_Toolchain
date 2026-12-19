@@ -11,7 +11,8 @@ Default: release, all VST3 plugins and Linux tests.
 Targets: TemplateGain-vst3, TemplateGain-standalone, clean, ...
 release-all: Linux VST3 + standalone and Windows x64 VST3 for the named
              plugins (default: all connected plugins, including TemplateGain).
-             Output: ../VST_Binaryes/PluginName/ with one merged VST3 bundle.
+             Output: ../VST_Binaryes/PluginName/Linux/ (bundle + standalone)
+                     ../VST_Binaryes/PluginName/Win/ (single .vst3 file)
 EOF
 }
 
@@ -50,8 +51,24 @@ clean_release_profile() {
     rmdir --ignore-fail-on-non-empty -- "$dir"
 }
 
+# Retire only the three files published by the previous merged layout.
+clean_merged_release() {
+    local dest=$1 name=$2 arch=$3
+    local bundle=$dest/$name.vst3 contents=$dest/$name.vst3/Contents
+    local dir
+    for dir in "$bundle" "$contents" "$contents/$arch" "$contents/x86_64-win"; do
+        [[ -d $dir && ! -L $dir ]] || return 0
+    done
+    [[ -f $contents/$arch/$name.so && -f $contents/x86_64-win/$name.vst3 ]] || return 0
+    rm -f -- "$contents/$arch/$name.so" "$contents/x86_64-win/$name.vst3"
+    rmdir --ignore-fail-on-non-empty -- "$contents/$arch" "$contents/x86_64-win" "$contents" "$bundle"
+    if [[ -f $dest/$name && -x $dest/$name && ! -L $dest/$name ]]; then
+        rm -f -- "$dest/$name"
+    fi
+}
+
 release_all() (
-    local config name profile linux_bin win_bin bundle linux_module win_module dir dest
+    local config name profile linux_bin win_bin bundle linux_module win_module dir file dest
     local -a names=() vst3=() standalone=() modules=()
     local -A linux_modules=()
     local -A selected=()
@@ -94,19 +111,23 @@ release_all() (
         linux_module=${modules[0]#"$linux_bin/"}
         linux_modules[$name]=$linux_module
         dest=$builds/$name
-        for dir in "$dest" "$dest/$name.vst3" "$dest/$bundle" \
-                   "$dest/$bundle/x86_64-win" "$dest/${linux_module%/*}"; do
+        for dir in "$dest" "$dest/Linux" "$dest/Linux/$name.vst3" "$dest/Linux/$bundle" \
+                   "$dest/Linux/${linux_module%/*}" "$dest/Win"; do
             [[ ! -L $dir && ( ! -e $dir || -d $dir ) ]] || die "Invalid release directory: $dir"
+        done
+        for file in "$dest/Linux/$name" "$dest/Linux/$linux_module" "$dest/Win/$name.vst3"; do
+            [[ ! -L $file && ( ! -e $file || -f $file ) ]] || die "Invalid release file: $file"
         done
     done
     for name in "${names[@]}"; do
         dest=$builds/$name
         linux_module=${linux_modules[$name]}
         win_module=$name.vst3/Contents/x86_64-win/$name.vst3
-        mkdir -p -- "$dest/${linux_module%/*}" "$dest/${win_module%/*}"
-        mv -fT -- "$linux_bin/$name" "$dest/$name"
-        mv -fT -- "$linux_bin/$linux_module" "$dest/$linux_module"
-        mv -fT -- "$win_bin/$win_module" "$dest/$win_module"
+        mkdir -p -- "$dest/Linux/${linux_module%/*}" "$dest/Win"
+        mv -fT -- "$linux_bin/$name" "$dest/Linux/$name"
+        mv -fT -- "$linux_bin/$linux_module" "$dest/Linux/$linux_module"
+        mv -fT -- "$win_bin/$win_module" "$dest/Win/$name.vst3"
+        clean_merged_release "$dest" "$name" "$(basename -- "${linux_module%/*}")"
     done
     for profile in linux-release windows-release; do
         clean_release_profile "$builds/$profile" "${names[@]}"
