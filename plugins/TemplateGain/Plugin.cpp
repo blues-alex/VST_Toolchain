@@ -1,5 +1,6 @@
 #include "DistrhoPlugin.hpp"
 #include "Parameters.hpp"
+#include "dsp/ScopedNoDenormals.hpp"
 #include "dsp/StereoGain.hpp"
 
 START_NAMESPACE_DISTRHO
@@ -56,6 +57,7 @@ public:
 
     void run(const float** inputs, float** outputs, uint32_t frames) override
     {
+        const dsp::ScopedNoDenormals guard;
         const auto peaks = gain.process(inputs, outputs, frames, values[params::gain], values[params::bypass]);
         values[params::inputPeak] = std::min(peaks.input, 4.0f);
         values[params::outputPeak] = std::min(peaks.output, 4.0f);
